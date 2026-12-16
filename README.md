@@ -1,6 +1,6 @@
 # Sage
 
-> Botanical-named code review agent. Runs on pi.dev (default), Claude Code, or Codex CLI via the `--substrate` flag. Speaks Myelin envelopes. Posts via `gh` (GitHub) or `glab` (GitLab).
+> Botanical-named code review agent. Runs on pi.dev (default), Claude Code, Codex CLI, or Antigravity CLI via the `--substrate` flag. Speaks Myelin envelopes. Posts via `gh` (GitHub) or `glab` (GitLab).
 
 Sage reviews GitHub pull requests and GitLab merge requests through composable lenses: CodeQuality always runs, and Security, Architecture, ContextDrift, EcosystemCompliance, Performance, Maintainability, and HonestOracle run when their applicability signals match the PR. It publishes verdicts as Myelin envelopes for the cortex dashboard, pilot loop, and any other consumer to render. The forge backend is selected per-review via `--forge`, `SAGE_FORGE` env, or URL shape (sage#43).
 
@@ -49,6 +49,7 @@ Prerequisites:
   - [`pi`](https://pi.dev/docs/latest/usage) (default) — `npm i -g @earendil-works/pi-coding-agent`
   - [`claude`](https://docs.claude.com/en/docs/agents-and-tools/claude-code/overview) — for `--substrate claude`
   - `codex` CLI — for `--substrate codex`
+  - `agy` CLI, signed in — for `--substrate antigravity`
 - A running cortex process if you want bus-driven dispatch (cortex hosts sage's in-process consumer). `review` mode does not need NATS or cortex.
 
 ## Usage
@@ -184,10 +185,11 @@ Either `pr_url` or `(owner, repo, number)` is required. `post` defaults to `cfg.
 | `src/substrate/types.ts` | `Substrate` interface — substrate-neutral surface every coding harness implements |
 | `src/substrate/spawn.ts` | Shared subprocess helpers for substrate wrappers |
 | `src/substrate/json.ts` | `runJsonViaTextExtraction` — forgiving JSON extractor reused by substrates without native structured output |
-| `src/substrate/env.ts` | `buildSubstrateEnv()` — allow-listed env forwarding with PI_*/CLAUDE_*/ANTHROPIC_*/CODEX_* namespaces |
+| `src/substrate/env.ts` | `buildSubstrateEnv()` — allow-listed env forwarding with PI_*/CLAUDE_*/ANTHROPIC_*/CODEX_*/ANTIGRAVITY_*/AGY_* namespaces |
 | `src/substrate/pi.ts` | `PiSubstrate` — wraps `pi -p` |
 | `src/substrate/claude.ts` | `ClaudeSubstrate` — wraps `claude -p` with native `--output-format json` |
 | `src/substrate/codex.ts` | `CodexSubstrate` — wraps `codex exec` |
+| `src/substrate/antigravity.ts` | `AntigravitySubstrate` — wraps headless `agy` |
 | `src/substrate/select.ts` | `selectSubstrate()` — flag > env > config > pi resolution |
 | `src/forge/types.ts` | `ForgeBackend` interface — platform-neutral PR/MR ops |
 | `src/forge/parse.ts` | Top-level PR/MR ref parser (routes github/gitlab) |
@@ -215,12 +217,12 @@ Either `pr_url` or `(owner, repo, number)` is required. `post` defaults to `cfg.
 
 ## Substrate selection
 
-Sage runs the lens prompts through one of three coding-harness subprocesses.
+Sage runs the lens prompts through one of four coding-harness subprocesses.
 Selection is process-level — resolved once when the host (cortex, in-process,
 or the `sage review` CLI standalone) starts up, and applied to every task
 this process handles:
 
-1. CLI `--substrate {pi|claude|codex}` flag (on `sage review`)
+1. CLI `--substrate {pi|claude|codex|antigravity}` flag (on `sage review`)
 2. Env `SAGE_SUBSTRATE`
 3. Config file `~/.config/sage/config.json` → `substrate.default`
 4. Built-in default: `pi` (preserves pre-#14 behavior)
@@ -235,6 +237,7 @@ comparison trivial without diluting verdict reproducibility.
 | `pi` (default) | `pi -p` | text-extraction | Honors `--provider`, `--model`, `--api-key`, `--tools`, `--thinking` |
 | `claude` | `claude -p` | `--output-format json` | Reads `CLAUDE_MODEL`, `CLAUDE_PERMISSION_MODE` (default `acceptEdits` for daemons) |
 | `codex` | `codex exec` | text-extraction | Reads `CODEX_MODEL`, `CODEX_PROFILE`, `CODEX_SANDBOX`; defaults to read-only sandbox + no approvals |
+| `antigravity` | `agy` | text-extraction | Reads `ANTIGRAVITY_BIN`, `ANTIGRAVITY_MODEL`; every tool denied. `agy` cuts a message after about 190 KB, so a larger diff is sent in parts; input over 1.5 MB fails the lens |
 
 ## Provider keys
 
@@ -255,7 +258,8 @@ Auto-forwarded by default:
   `AWS_SESSION_TOKEN`, `AWS_REGION`
 - Substrate-scoped namespaces: `PI_*` (forwarded only when substrate=pi);
   `CLAUDE_*` and `ANTHROPIC_*` (forwarded only when substrate=claude);
-  `CODEX_*` (forwarded only when substrate=codex)
+  `CODEX_*` (forwarded only when substrate=codex);
+  `ANTIGRAVITY_*` and `AGY_*` (forwarded only when substrate=antigravity)
 - Shell essentials: `PATH`, `HOME`, `USER`, `SHELL`, `LANG`, `TZ`, …
 
 Adjust without code changes:

@@ -5,7 +5,7 @@ displayName: Sage
 roles: [agent-restricted]
 trust: [luna, holly, ivy, pilot, fern]
 runtime:
-  # pi-dev default; also supports claude and codex at runtime.
+  # pi-dev default; also supports claude, codex and antigravity at runtime.
   # Cortex fragment schema exposes only this scalar substrate field.
   substrate: pi-dev
   # sage#40 — sage is hosted in-process by cortex's ReviewConsumer.

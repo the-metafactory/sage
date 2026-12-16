@@ -70,7 +70,7 @@ depends_on:
       version: ">=2.0.0"
   # arc/v1 cannot express one-of tool dependencies. The lifecycle preinstall
   # script enforces that at least one supported LLM substrate is installed:
-  # pi, claude, or codex.
+  # pi, claude, codex, or antigravity.
 
 provides:
   # Cortex host (arc 0.26.0 CortexHostAdapter):
@@ -156,6 +156,7 @@ capabilities:
       - pi              # LLM substrate subprocess
       - claude          # optional LLM substrate subprocess
       - codex           # optional LLM substrate subprocess
+      - agy             # optional LLM substrate subprocess
       - gh              # GitHub CLI
       - git             # repo introspection
       - bun             # runtime

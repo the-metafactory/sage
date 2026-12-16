@@ -40,7 +40,7 @@ A PR drops into the Myelin bus as `local.metafactory.tasks.code-review.typescrip
 - No Python. No npm/yarn/pnpm.
 - Myelin envelope conformance (`myelin/schemas/envelope.schema.json` v1) is non-negotiable.
 - `gh` CLI auth is the only GitHub credential path. No PAT in env.
-- Substrates (`pi`, `claude`, `codex`) are invoked as subprocesses (`pi -p`, `claude -p`, `codex exec`) — no SDK dependency.
+- Substrates (`pi`, `claude`, `codex`, `antigravity`) are invoked as subprocesses (`pi -p`, `claude -p`, `codex exec`, `agy`) — no SDK dependency.
 
 ## Goal
 

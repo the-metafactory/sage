@@ -3,17 +3,18 @@
 set -euo pipefail
 
 substrates=()
-for bin in pi claude codex; do
+for bin in pi claude codex agy; do
   if command -v "$bin" >/dev/null 2>&1; then
     substrates+=("$bin")
   fi
 done
 
 if [ "${#substrates[@]}" -eq 0 ]; then
-  echo "sage preinstall: no supported LLM substrate on PATH (need one of: pi, claude, codex)" >&2
+  echo "sage preinstall: no supported LLM substrate on PATH (need one of: pi, claude, codex, agy)" >&2
   echo "  pi docs: https://pi.dev/docs/latest/usage" >&2
   echo "  claude docs: https://docs.claude.com/en/docs/agents-and-tools/claude-code/overview" >&2
   echo "  codex: install the Codex CLI and run Sage with --substrate codex" >&2
+  echo "  agy: install the Antigravity CLI and run Sage with --substrate antigravity" >&2
   exit 1
 fi
 

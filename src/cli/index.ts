@@ -113,7 +113,7 @@ program
   )
   .option(
     "--substrate <name>",
-    "Coding harness Sage runs through ({pi|claude|codex}). Falls back to SAGE_SUBSTRATE / config / pi.",
+    "Coding harness Sage runs through ({pi|claude|codex|antigravity}). Falls back to SAGE_SUBSTRATE / config / pi.",
   )
   .option(
     "--forge <kind>",
