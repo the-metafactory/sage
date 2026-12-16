@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `--substrate antigravity` runs reviews on the Antigravity CLI (`agy`). Every tool is denied, and a diff larger than one `agy` message is sent in parts.
+
 ## [0.5.0] - 2026-11-15
 
 ### Changed

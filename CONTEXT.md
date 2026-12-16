@@ -107,15 +107,15 @@ _Avoid_: self-approve error, self-approval rejection
 ### Substrates
 
 **Substrate**:
-The *coding-harness subprocess* Sage launches to run an LLM call on its behalf — `pi -p`, `claude -p`, or `codex exec`. The replaceable seam: Sage never calls an LLM directly. Persona, Lens prompts, Verdict logic — everything above the Substrate — is substrate-independent by principle.
+The *coding-harness subprocess* Sage launches to run an LLM call on its behalf — `pi -p`, `claude -p`, `codex exec`, or `agy`. The replaceable seam: Sage never calls an LLM directly. Persona, Lens prompts, Verdict logic — everything above the Substrate — is substrate-independent by principle.
 _Avoid_: model, LLM, runner, harness (bare)
 
 **Substrate adapter**:
-A *concrete impl* of the Substrate interface — `PiSubstrate`, `ClaudeSubstrate`, `CodexSubstrate`. Each wraps one harness binary and absorbs its JSON-extraction quirks.
+A *concrete impl* of the Substrate interface — `PiSubstrate`, `ClaudeSubstrate`, `CodexSubstrate`, `AntigravitySubstrate`. Each wraps one harness binary and absorbs its JSON-extraction quirks.
 _Avoid_: substrate client, substrate driver
 
 **Lens tool selection**:
-The *explicit tool selection attached to a Lens run*. Every Lens selects an empty tool set. The Claude adapter enforces that selection and prevents PR titles, bodies, diffs, and repository context from activating local settings, MCP servers, browser integration, sessions, slash commands, or built-in tools. Pi and Codex retain their existing adapter-specific safety behavior; this contract does not claim they enforce an empty tool set.
+The *explicit tool selection attached to a Lens run*. Every Lens selects an empty tool set. The Claude adapter enforces that selection and prevents PR titles, bodies, diffs, and repository context from activating local settings, MCP servers, browser integration, sessions, slash commands, or built-in tools. The Antigravity adapter denies every command, file, web and MCP permission, but `agy` still loads the operator's own settings, plugins and hooks. Pi and Codex retain their existing adapter-specific safety behavior; this contract does not claim they enforce an empty tool set.
 _Avoid_: sandboxed review, bare mode
 
 **Process-level substrate**:

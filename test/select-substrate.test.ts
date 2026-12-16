@@ -34,6 +34,16 @@ describe("selectSubstrate resolution precedence", () => {
     expect(out.substrate.displayName).toBe("Codex CLI");
   });
 
+  test("supports antigravity as an explicit substrate, with its own config", () => {
+    const out = selectSubstrate({
+      flag: "antigravity",
+      env: {},
+      config: { substrate: { antigravity: { bin: "/opt/agy" } } },
+    });
+    expect(out.substrate.name).toBe("antigravity");
+    expect(out.substrate.displayName).toBe("Antigravity CLI");
+  });
+
   test("config wins over default when flag + env absent", () => {
     const out = selectSubstrate({
       env: {},
