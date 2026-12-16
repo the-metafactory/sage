@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.6.0] - 2026-12-16
 
 ### Added
 
-- `--substrate antigravity` runs reviews on the Antigravity CLI (`agy`). Every tool is denied, and a diff larger than one `agy` message is sent in parts.
+- `--substrate antigravity` runs reviews on the Antigravity CLI (`agy`). Commands, file, web and MCP tools are denied, a diff larger than one `agy` message is sent in parts, and input over 600 KB fails the lens. (#157)
 
 ## [0.5.0] - 2026-11-15
 
