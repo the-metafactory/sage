@@ -237,7 +237,7 @@ comparison trivial without diluting verdict reproducibility.
 | `pi` (default) | `pi -p` | text-extraction | Honors `--provider`, `--model`, `--api-key`, `--tools`, `--thinking` |
 | `claude` | `claude -p` | `--output-format json` | Reads `CLAUDE_MODEL`, `CLAUDE_PERMISSION_MODE` (default `acceptEdits` for daemons) |
 | `codex` | `codex exec` | text-extraction | Reads `CODEX_MODEL`, `CODEX_PROFILE`, `CODEX_SANDBOX`; defaults to read-only sandbox + no approvals |
-| `antigravity` | `agy` | text-extraction | Reads `ANTIGRAVITY_BIN`, `ANTIGRAVITY_MODEL`; every tool denied. `agy` cuts a message after about 190 KB, so a larger diff is sent in parts; input over 1.5 MB fails the lens |
+| `antigravity` | `agy` | text-extraction | Reads `ANTIGRAVITY_BIN`, `ANTIGRAVITY_MODEL`; denies commands, file, web and MCP tools, but `agy` still loads your own settings, plugins and hooks. `agy` cuts a message after about 190 KB, so a larger diff is sent in parts; input over 600 KB fails the lens |
 
 ## Provider keys
 

@@ -28,8 +28,8 @@ import type {
 /** Bytes of input per message, below the size where `agy` starts to cut. */
 export const MAX_PART_BYTES = 150_000;
 
-/** Input beyond this is refused: a review of part of a diff must not pass as a review. */
-export const MAX_INPUT_BYTES = 1_500_000;
+/** Input beyond this is refused: 600 KB is the largest input that a live run has shown to arrive whole. */
+export const MAX_INPUT_BYTES = 600_000;
 
 const NO_TOOLS_SETTINGS = JSON.stringify({
   permissions: {

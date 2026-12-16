@@ -107,7 +107,7 @@ describe("AntigravitySubstrate", () => {
     const substrate = new AntigravitySubstrate({ bin: "/nonexistent/agy" });
     await expect(
       substrate.run({ prompt: "review", stdin: "x".repeat(MAX_INPUT_BYTES), timeoutMs: 5_000 }),
-    ).rejects.toThrow(/over the 1500000-byte limit/);
+    ).rejects.toThrow(/over the 600000-byte limit/);
   });
 
   test("per-call model wins over env and config", async () => {
