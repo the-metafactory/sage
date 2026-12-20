@@ -1,12 +1,14 @@
 import { describe, test, expect } from "bun:test";
 import {
   APPROVAL_ACTION_UNAVAILABLE_RE_GITLAB,
+  approvalsListUser,
   mapGlMrToPrMetadata,
   countDiffLines,
   stitchUnifiedDiff,
   postReviewWithFallback,
   SELF_REVIEW_BLOCK_RE_GITLAB,
   type GitLabPostReviewDeps,
+  type GlApproval,
   type GlMergeRequest,
   type GlMrChanges,
 } from "../src/forge/gitlab/backend.ts";
@@ -176,6 +178,10 @@ describe("postReviewWithFallback (GitLab)", () => {
       postNote: async () => {
         calls.push("postNote");
       },
+      alreadyApproved: async () => {
+        calls.push("alreadyApproved");
+        return false;
+      },
       log: () => {},
       ...overrides,
     };
@@ -234,6 +240,90 @@ describe("postReviewWithFallback (GitLab)", () => {
       },
     });
     await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/500/);
+  });
+
+  const UNAUTHORIZED = '{"message":"401 Unauthorized"}';
+
+  test("approve answered 401 while the MR already lists the user posts the note as an approve", async () => {
+    const { calls, deps } = stubDeps({
+      approve: async () => {
+        calls.push("approve(401)");
+        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
+      },
+      alreadyApproved: async () => {
+        calls.push("alreadyApproved");
+        return true;
+      },
+    });
+    const result = await postReviewWithFallback("approve", deps);
+    expect(calls).toEqual(["approve(401)", "alreadyApproved", "postNote"]);
+    expect(result).toEqual({ posted: "approve", downgraded: false });
+  });
+
+  test("approve answered 401 without an existing approval rethrows and posts nothing", async () => {
+    const { calls, deps } = stubDeps({
+      approve: async () => {
+        calls.push("approve(401)");
+        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
+      },
+    });
+    await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/401 Unauthorized/);
+    expect(calls).toEqual(["approve(401)", "alreadyApproved"]);
+  });
+
+  test("approve answered 401 rethrows the 401 when the approvals lookup itself fails", async () => {
+    const { calls, deps } = stubDeps({
+      approve: async () => {
+        calls.push("approve(401)");
+        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
+      },
+      alreadyApproved: async () => {
+        throw new Error("glab api /approvals failed (exit 1): 500");
+      },
+    });
+    await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/401 Unauthorized/);
+    expect(calls).toEqual(["approve(401)"]);
+  });
+
+  test("an MR numbered 401 in the failed command is not mistaken for a 401 answer", async () => {
+    const { calls, deps } = stubDeps({
+      approve: async () => {
+        calls.push("approve(500)");
+        throw new Error("glab api -X POST /projects/g%2Fp/merge_requests/401/approve failed (exit 1): 500");
+      },
+      alreadyApproved: async () => {
+        calls.push("alreadyApproved");
+        return true;
+      },
+    });
+    await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/500/);
+    expect(calls).toEqual(["approve(500)"]);
+  });
+
+  test("request-changes answered 401 never consults the approvals", async () => {
+    const { calls, deps } = stubDeps({
+      unapprove: async () => {
+        calls.push("unapprove(401)");
+        throw new Error(`glab api /unapprove failed (exit 1): ${UNAUTHORIZED}`);
+      },
+      alreadyApproved: async () => {
+        calls.push("alreadyApproved");
+        return true;
+      },
+    });
+    await expect(postReviewWithFallback("request-changes", deps)).rejects.toThrow(/401/);
+    expect(calls).toEqual(["unapprove(401)"]);
+  });
+
+  test("approvalsListUser matches the posting user among the approvers", () => {
+    const approvals: GlApproval = {
+      approved: true,
+      approvals_left: 0,
+      approved_by: [{ user: { username: "alice" } }, { user: { username: "sage-bot" } }],
+    };
+    expect(approvalsListUser(approvals, "sage-bot")).toBe(true);
+    expect(approvalsListUser(approvals, "bob")).toBe(false);
+    expect(approvalsListUser({ ...approvals, approved_by: [] }, "sage-bot")).toBe(false);
   });
 
   test("self-review regex matches expected GitLab error wording", () => {
