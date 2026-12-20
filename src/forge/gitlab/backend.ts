@@ -155,6 +155,11 @@ export interface GlApproval {
 
 // --- Pure mappers (exported for direct unit testing) ---
 
+/** True when the MR's approvals already list `username` among the approvers. */
+export function approvalsListUser(approvals: GlApproval, username: string): boolean {
+  return approvals.approved_by.some((a) => a.user.username === username);
+}
+
 /**
  * Map a raw GitLab MR payload + file-level changes count into the
  * forge-neutral `PrMetadata` shape. GitLab does not expose
@@ -326,6 +331,11 @@ export async function repoFile(
  * If the approve/unapprove call returns a "self-review" / "cannot
  * approve your own MR" 4xx, we fall back to `comment` (same policy
  * shape as `postReviewWithFallback` for GitHub).
+ *
+ * `approve` answered 401 while the MR's approvals already list the
+ * posting user (a re-review after a rebase) counts as approved: the
+ * note is still posted, so the MR carries a verdict for the new head.
+ * Any other 401 throws.
  */
 /**
  * GitLab error wording for the "user cannot approve / unapprove their
@@ -341,10 +351,20 @@ export const SELF_REVIEW_BLOCK_RE_GITLAB =
 
 export const APPROVAL_ACTION_UNAVAILABLE_RE_GITLAB = /\b404 Not Found\b/i;
 
+/**
+ * GitLab answers `POST /approve` with `401 Unauthorized` when the user
+ * has already approved the MR. Matches the status wording, not the bare
+ * number: the glab error text also carries the request path, where an
+ * MR numbered 401 would match.
+ */
+export const APPROVAL_UNAUTHORIZED_RE_GITLAB = /\b401 Unauthorized\b/i;
+
 export interface GitLabPostReviewDeps {
   approve: () => Promise<void>;
   unapprove: () => Promise<void>;
   postNote: () => Promise<void>;
+  /** True when the MR's approvals already list the posting user. */
+  alreadyApproved: () => Promise<boolean>;
   log?: (msg: string) => void;
 }
 
@@ -379,6 +399,19 @@ export async function postReviewWithFallback(
       log(`[sage] glab could not apply ${event}; falling back to comment-only`);
       await deps.postNote();
       return { posted: "comment", downgraded: true };
+    }
+    if (event === "approve" && APPROVAL_UNAUTHORIZED_RE_GITLAB.test(msg)) {
+      let approved = false;
+      try {
+        approved = await deps.alreadyApproved();
+      } catch (lookupErr) {
+        const lookupMsg = lookupErr instanceof Error ? lookupErr.message : String(lookupErr);
+        log(`[sage] approve answered 401 and the approvals lookup failed: ${lookupMsg.split("\n")[0]}`);
+      }
+      if (!approved) throw err;
+      log("[sage] approve answered 401 and the approvals already list this user; posting the note");
+      await deps.postNote();
+      return { posted: "approve", downgraded: false };
     }
     throw err;
   }
@@ -458,6 +491,14 @@ export async function postReview(
     approve: () => postMr("/approve"),
     unapprove: () => postMr("/unapprove"),
     postNote: () => postMr("/notes", ["-F", `body=@${bodyPath}`]),
+    alreadyApproved: async () => {
+      const mrPath = `/projects/${project}/merge_requests/${input.ref.number}`;
+      const [user, approvals] = await Promise.all([
+        wrap(() => glabJson<{ username: string }>(["/user"], host)),
+        wrap(() => glabJson<GlApproval>([`${mrPath}/approvals`], host)),
+      ]);
+      return approvalsListUser(approvals, user.username);
+    },
   };
 
   try {
