@@ -244,45 +244,42 @@ describe("postReviewWithFallback (GitLab)", () => {
 
   const UNAUTHORIZED = '{"message":"401 Unauthorized"}';
 
+  function stubUnauthorizedApprove(approvals: boolean | Error): {
+    calls: string[];
+    deps: GitLabPostReviewDeps;
+  } {
+    const stub = stubDeps();
+    stub.deps.approve = async () => {
+      stub.calls.push("approve(401)");
+      throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
+    };
+    stub.deps.alreadyApproved = async () => {
+      stub.calls.push("alreadyApproved");
+      if (approvals instanceof Error) throw approvals;
+      return approvals;
+    };
+    return stub;
+  }
+
   test("approve answered 401 while the MR already lists the user posts the note as an approve", async () => {
-    const { calls, deps } = stubDeps({
-      approve: async () => {
-        calls.push("approve(401)");
-        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
-      },
-      alreadyApproved: async () => {
-        calls.push("alreadyApproved");
-        return true;
-      },
-    });
+    const { calls, deps } = stubUnauthorizedApprove(true);
     const result = await postReviewWithFallback("approve", deps);
     expect(calls).toEqual(["approve(401)", "alreadyApproved", "postNote"]);
     expect(result).toEqual({ posted: "approve", downgraded: false });
   });
 
   test("approve answered 401 without an existing approval rethrows and posts nothing", async () => {
-    const { calls, deps } = stubDeps({
-      approve: async () => {
-        calls.push("approve(401)");
-        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
-      },
-    });
+    const { calls, deps } = stubUnauthorizedApprove(false);
     await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/401 Unauthorized/);
     expect(calls).toEqual(["approve(401)", "alreadyApproved"]);
   });
 
   test("approve answered 401 rethrows the 401 when the approvals lookup itself fails", async () => {
-    const { calls, deps } = stubDeps({
-      approve: async () => {
-        calls.push("approve(401)");
-        throw new Error(`glab api /approve failed (exit 1): ${UNAUTHORIZED}`);
-      },
-      alreadyApproved: async () => {
-        throw new Error("glab api /approvals failed (exit 1): 500");
-      },
-    });
+    const { calls, deps } = stubUnauthorizedApprove(
+      new Error("glab api /approvals failed (exit 1): 500"),
+    );
     await expect(postReviewWithFallback("approve", deps)).rejects.toThrow(/401 Unauthorized/);
-    expect(calls).toEqual(["approve(401)"]);
+    expect(calls).toEqual(["approve(401)", "alreadyApproved"]);
   });
 
   test("an MR numbered 401 in the failed command is not mistaken for a 401 answer", async () => {

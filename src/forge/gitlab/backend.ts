@@ -409,7 +409,7 @@ export async function postReviewWithFallback(
         log(`[sage] approve answered 401 and the approvals lookup failed: ${lookupMsg.split("\n")[0]}`);
       }
       if (!approved) throw err;
-      log("[sage] approve answered 401 because the MR is already approved; posting the note");
+      log("[sage] approve answered 401 and the approvals already list this user; posting the note");
       await deps.postNote();
       return { posted: "approve", downgraded: false };
     }
